@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minkstar - Game Store</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100e19;color:white;font-family:Arial}
+header{padding:20px 6%;background:#191526;display:flex;
+justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+.logo{font-size:27px;font-weight:900;color:#a77aff}
+button{background:#8251e8;color:white;border:0;border-radius:8px;
+padding:12px 17px;cursor:pointer;font-weight:bold}
+button:hover{background:#a078ff}
+.hero{padding:65px 7%;background:linear-gradient(120deg,#432477,#171326)}
+.hero h1{font-size:42px;margin:0}
+main{padding:25px 6%}
+input,textarea,select{width:100%;padding:13px;border-radius:8px;
+background:#211c30;color:white;border:1px solid #51416d;margin:7px 0}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.card{background:#201b2d;border-radius:12px;overflow:hidden}
+.cover{height:150px;background:#39245b;display:flex;align-items:center;
+justify-content:center;font-size:45px;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover}
+.details{padding:15px}
+.details p{color:#bdb4ca;font-size:14px}
+.details a{display:block;text-align:center;background:#8050e8;
+padding:12px;color:white;text-decoration:none;border-radius:7px}
+#admin{display:none;background:#211a30;padding:20px;border-radius:12px;margin-top:20px}
+footer{text-align:center;padding:30px;color:#aaa;background:#191526}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✦ MINKSTAR</div>
+ <button onclick="abrirAdmin()">⚙ ADMIN</button>
+</header>
+
+<section class="hero">
+ <h1>SEU UNIVERSO GAMER 💜</h1>
+ <p>Descubra novos mundos. Baixe seus jogos favoritos.</p>
+ <button onclick="document.getElementById('catalogo').scrollIntoView()">
+ EXPLORAR JOGOS
+ </button>
+</section>
+
+<main>
+ <h2>🎮 Loja de jogos</h2>
+ <input id="busca" placeholder="🔎 Procurar jogos..." oninput="mostrar()">
+ <select id="filtro" onchange="mostrar()">
+  <option value="">Todas as categorias</option>
+  <option>Aventura</option><option>Terror</option>
+  <option>Corrida</option><option>Ação</option>
+  <option>Outro</option>
+ </select>
+
+ <div class="games" id="catalogo"></div>
+
+ <section id="admin">
+  <h2>⚙ Painel Minkstar</h2>
+  <p>Bem-vindo, MinkstarOwner!</p>
+  <p>Cadastre um jogo novo:</p>
+  <input id="nome" placeholder="Nome do jogo">
+  <textarea id="descricao" placeholder="Descrição do jogo"></textarea>
+  <select id="categoria">
+   <option>Aventura</option><option>Terror</option>
+   <option>Corrida</option><option>Ação</option><option>Outro</option>
+  </select>
+  <input id="capa" placeholder="Link da imagem da capa (opcional)">
+  <input id="arquivo" placeholder="Link do arquivo para baixar">
+  <button onclick="adicionar()">➕ Publicar jogo</button>
+  <button onclick="fecharAdmin()">Fechar painel</button>
+  <h3>Jogos cadastrados</h3>
+  <div id="gerenciar"></div>
+ </section>
+</main>
+
+<footer>
+ <h2 style="color:#a77aff">✦ MINKSTAR</h2>
+ <p>Feito com 💜 para quem ama jogos.</p>
+</footer>
+
+<script>
+let jogos=JSON.parse(localStorage.getItem("minkstar_jogos")||"[]");
+
+function salvar(){
+ localStorage.setItem("minkstar_jogos",JSON.stringify(jogos));
+ mostrar();
+ gerenciar();
+}
+
+function mostrar(){
+ let busca=document.getElementById("busca").value.toLowerCase();
+ let filtro=document.getElementById("filtro").value;
+ let lista=document.getElementById("catalogo");
+ lista.innerHTML="";
+ jogos.filter(j=>
+  j.nome.toLowerCase().includes(busca)&&
+  (!filtro||j.categoria===filtro)
+ ).forEach(j=>{
+  let card=document.createElement("div");
+  card.className="card";
+  let capa=document.createElement("div");
+  capa.className="cover";
+  if(j.capa){
+   let img=document.createElement("img");
+   img.src=j.capa;img.alt=j.nome;
+   capa.appendChild(img);
+  }else capa.textContent="🎮";
+  let info=document.createElement("div");
+  info.className="details";
+  let h=document.createElement("h3");
+  h.textContent=j.nome;
+  let p=document.createElement("p");
+  p.textContent=j.categoria+" • "+j.descricao;
+  info.append(h,p);
+  if(j.arquivo){
+   let a=document.createElement("a");
+   a.href=j.arquivo;
+   a.textContent="⬇ BAIXAR JOGO";
+   a.target="_blank";
+   a.rel="noopener noreferrer";
+   info.appendChild(a);
+  }else{
+   let aviso=document.createElement("p");
+   aviso.textContent="Download ainda não disponível";
+   info.appendChild(aviso);
+  }
+  card.append(capa,info);
+  lista.appendChild(card);
+ });
+}
+
+function adicionar(){
+ let nome=document.getElementById("nome").value.trim();
+ let descricao=document.getElementById("descricao").value.trim();
+ let categoria=document.getElementById("categoria").value;
+ let capa=document.getElementById("capa").value.trim();
+ let arquivo=document.getElementById("arquivo").value.trim();
+ if(!nome){alert("Digite o nome do jogo!");return}
+ if(capa&&!/^https:\/\//i.test(capa)){
+  alert("A capa precisa de um link HTTPS.");return;
+ }
+ if(arquivo&&!/^https:\/\//i.test(arquivo)){
+  alert("O download precisa de um link HTTPS.");return;
+ }
+ jogos.push({id:Date.now(),nome,descricao,categoria,capa,arquivo});
+ salvar();
+ ["nome","descricao","capa","arquivo"].forEach(id=>
+  document.getElementById(id).value=""
+ );
+ alert("Jogo cadastrado!");
+}
+
+function gerenciar(){
+ let area=document.getElementById("gerenciar");
+ area.innerHTML="";
+ jogos.forEach(j=>{
+  let item=document.createElement("div");
+  item.style.padding="10px";
+  item.style.borderBottom="1px solid #51416d";
+  let nome=document.createElement("span");
+  nome.textContent=j.nome+" ";
+  let excluir=document.createElement("button");
+  excluir.textContent="Excluir";
+  excluir.onclick=()=>{
+   if(confirm("Excluir este jogo?")){
+    jogos=jogos.filter(x=>x.id!==j.id);
+    salvar();
+   }
+  };
+  item.append(nome,excluir);
+  area.appendChild(item);
+ });
+}
+
+function abrirAdmin(){
+ document.getElementById("admin").style.display="block";
+ gerenciar();
+ document.getElementById("admin").scrollIntoView();
+}
+function fecharAdmin(){
+ document.getElementById("admin").style.display="none";
+}
+mostrar();
+</script>
+</body>
+</html>
