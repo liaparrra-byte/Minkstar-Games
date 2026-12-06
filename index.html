@@ -16,6 +16,7 @@ button:hover{background:#a078ff}
 .hero h1{font-size:42px;margin:0}
 main{padding:25px 6%}
 input,textarea,select{width:100%;padding:13px;border-radius:8px;background:#211c30;color:white;border:1px solid #51416d;margin:7px 0}
+.help{display:block;color:#c9bfd8;font-size:13px;line-height:1.45;margin:0 0 12px}
 .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
 .card{background:#201b2d;border-radius:12px;overflow:hidden}
 .cover{height:150px;background:#39245b;display:flex;align-items:center;justify-content:center;font-size:45px;overflow:hidden}
@@ -61,6 +62,7 @@ footer{text-align:center;padding:30px;color:#aaa;background:#191526}
   <section id="admin">
     <h2>⚙ Painel Minkstar</h2>
     <p>Bem-vindo, MinkstarOwner!</p>
+    <p class="help"><b>Importante:</b> primeiro envie o arquivo do jogo para a pasta <b>jogos</b> do repositório. O painel escolhe esse arquivo pelo nome, mas o GitHub Pages não consegue fazer upload para o repositório sozinho.</p>
     <p>Cadastre um jogo novo. Para a capa, escolha uma imagem do seu computador (PNG, JPG, WEBP etc.).</p>
     <input id="nome" placeholder="Nome do jogo">
     <textarea id="descricao" placeholder="Descrição do jogo"></textarea>
@@ -70,7 +72,9 @@ footer{text-align:center;padding:30px;color:#aaa;background:#191526}
     </select>
     <label for="capa">Imagem da capa do jogo (selecione um arquivo):</label>
     <input id="capa" type="file" accept="image/*">
-    <input id="arquivo" placeholder="Link do arquivo para baixar">
+    <label for="arquivo">Arquivo do jogo (selecione do computador):</label>
+    <input id="arquivo" type="file" accept=".zip,.7z,.rar,.exe,.msi,.apk,.jar,.html,.wasm">
+    <small class="help">Antes, envie esse mesmo arquivo para a pasta <b>jogos</b> do repositório GitHub. O seletor daqui escolhe o arquivo e usa o nome dele para criar o download.</small>
     <button onclick="adicionar()">➕ Publicar jogo</button>
     <button onclick="fecharAdmin()">Fechar painel</button>
     <h3>Jogos cadastrados</h3>
@@ -119,10 +123,9 @@ function mostrar(){
     info.append(h,p);
     if(j.arquivo){
       let a=document.createElement("a");
-      a.href=j.arquivo;
+      a.href=j.arquivo.startsWith("http") ? j.arquivo : "./"+j.arquivo;
+      a.download=j.nome || "";
       a.textContent="⬇ BAIXAR JOGO";
-      a.target="_blank";
-      a.rel="noopener noreferrer";
       info.appendChild(a);
     }else{
       let aviso=document.createElement("p");
@@ -140,39 +143,59 @@ function adicionar(){
   let categoria=document.getElementById("categoria").value;
   let campoCapa=document.getElementById("capa");
   let imagem=campoCapa.files[0] || null;
-  let arquivo=document.getElementById("arquivo").value.trim();
+  let campoArquivo=document.getElementById("arquivo");
+  let arquivoSelecionado=campoArquivo.files[0] || null;
 
   if(!nome){alert("Digite o nome do jogo!");return}
-  if(arquivo&&!/^https:\/\//i.test(arquivo)){
-    alert("O download precisa de um link HTTPS.");return;
+  if(arquivoSelecionado){
+    let extensoesPermitidas=["zip","7z","rar","exe","msi","apk","jar","html","wasm"];
+    let extensao=arquivoSelecionado.name.split(".").pop().toLowerCase();
+    if(!extensoesPermitidas.includes(extensao)){
+      alert("Escolha um arquivo de jogo .zip, .7z, .rar, .exe, .msi, .apk, .jar, .html ou .wasm.");
+      return;
+    }
+    if(arquivoSelecionado.size > 25 * 1024 * 1024){
+      alert("Escolha um arquivo de até 25 MB para enviar pelo navegador do GitHub.");
+      return;
+    }
   }
   if(imagem && !imagem.type.startsWith("image/")){
-    alert("Selecione um arquivo de imagem válido.");return;
+    alert("Selecione um arquivo de imagem válido para a capa.");return;
   }
   if(imagem && imagem.size > 2 * 1024 * 1024){
     alert("A imagem deve ter no máximo 2 MB.");return;
   }
 
+  // O arquivo precisa existir previamente no repositório, dentro de /jogos.
+  let caminhoArquivo=arquivoSelecionado
+    ? "jogos/"+encodeURIComponent(arquivoSelecionado.name)
+    : "";
+
   function concluirCadastro(capa){
-    jogos.push({id:Date.now(),nome,descricao,categoria,capa,arquivo});
+    jogos.push({id:Date.now(),nome,descricao,categoria,capa,arquivo:caminhoArquivo});
     try{
       salvar();
     }catch(e){
       jogos.pop();
-      alert("Não foi possível salvar. Tente uma imagem menor.");
+      alert("Não foi possível salvar o cadastro. Tente uma imagem menor.");
       return;
     }
-    ["nome","descricao","arquivo"].forEach(id=>
+    ["nome","descricao"].forEach(id=>
       document.getElementById(id).value=""
     );
     campoCapa.value="";
-    alert("Jogo cadastrado!");
+    campoArquivo.value="";
+    if(arquivoSelecionado){
+      alert("Jogo cadastrado neste navegador! O arquivo também precisa estar na pasta /jogos do GitHub para que outras pessoas consigam baixá-lo.");
+    }else{
+      alert("Jogo cadastrado sem arquivo de download.");
+    }
   }
 
   if(imagem){
     let leitor=new FileReader();
     leitor.onload=()=>concluirCadastro(leitor.result);
-    leitor.onerror=()=>alert("Não foi possível ler a imagem.");
+    leitor.onerror=()=>alert("Não foi possível ler a imagem da capa.");
     leitor.readAsDataURL(imagem);
   }else{
     concluirCadastro("");
